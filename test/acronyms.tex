@@ -1,0 +1,13 @@
+\documentclass{article}
+\usepackage[lncs,acronyms={URL,URL,ZKPK,WFWO}]{bibsp}
+\acsetup{cite/display=none}
+
+% URI was not selected, so the document can supply its own definition.
+\DeclareAcronym{URI}{short={URI},long={local identifier}}
+
+\begin{document}
+\ac{URL}. \ac{URI}.
+
+% These long forms also need ZK, PK and WF.
+\acl{ZKPK}. \acl{WFWO}.
+\end{document}

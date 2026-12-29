@@ -16,7 +16,7 @@
 \PassOptionsToPackage{compress}{cleveref}
 \RequirePackage{cleveref}
 \DeclareOption{lncs}{%
-  \acsetup{uc-cmd=\capitalisewords}
+  \acsetup{uppercase/cmd=\ecapitalisewords}
   \MFUhyphentrue
   \let\ac\Ac
   \let\acf\Acf
@@ -260,6 +260,46 @@
 \ProvideDocumentCommand{\sufcma}{}{\ensuremath{\text{SUF-CMA}}}
 \ProvideDocumentCommand{\denss}{}{\ensuremath{\text{DEN-SS}}}
 \ProvideDocumentCommand{\rgets}{}{\overset{\text{\textcent}}{\gets}}
+
+% Keep the declarations in source order. Only filter bibsp's own acronyms.
+\ExplSyntaxOn
+\clist_new:N \l_bibsp_acronyms_clist
+\cs_new_eq:NN \bibsp_declare:nn \DeclareAcronym
+\cs_new_protected:Npn \bibsp_declare_selected:nn #1#2
+  {
+    \clist_if_in:NnT \l_bibsp_acronyms_clist {#1}
+      {
+        \bibsp_declare:nn {#1} {#2}
+        \clist_remove_all:Nn \l_bibsp_acronyms_clist {#1}
+      }
+  }
+\keys_define:nn { bibsp }
+  {
+    acronyms .code:n =
+      {
+        \clist_set:Nn \l_bibsp_acronyms_clist {#1}
+        \cs_set_eq:NN \DeclareAcronym \bibsp_declare_selected:nn
+      },
+    acronyms .value_required:n = true
+  }
+\DeclareOption*{ \keys_set:nV { bibsp } \CurrentOption }
+\ProcessOptions\relax
+
+% Include the acronyms used in compound long forms.
+\clist_map_inline:Nn \l_bibsp_acronyms_clist
+  {
+    \str_case:nn {#1}
+      {
+        { ZKP  } { \clist_put_right:Nn \l_bibsp_acronyms_clist { ZK } }
+        { ZKPK } { \clist_put_right:Nn \l_bibsp_acronyms_clist { ZK,PK } }
+        { NIZK } { \clist_put_right:Nn \l_bibsp_acronyms_clist { ZK } }
+        { DHKE } { \clist_put_right:Nn \l_bibsp_acronyms_clist { KE } }
+        { AKE  } { \clist_put_right:Nn \l_bibsp_acronyms_clist { KE } }
+        { WFWO } { \clist_put_right:Nn \l_bibsp_acronyms_clist { WF } }
+      }
+  }
+\ExplSyntaxOff
+
 \DeclareAcronym{PPT}{%
   short = {PPT},
   long = {probabilistic polynomial-time},
@@ -1163,9 +1203,16 @@
 }
 \DeclareAcronym{WFWO}{%
   short = {WF+WO},
-  long = {\acifused{WF}{\acs{WF}}{\acl{WF}} with website oracles},
+  long = {\acroifusedTF{WF}{\acs{WF}}{\acl{WF}} with website oracles},
   cite = {WebsiteFingerprintingWithWebsiteOracles},
 }
 
-\ProcessOptions\relax
+\ExplSyntaxOn
+\cs_set_eq:NN \DeclareAcronym \bibsp_declare:nn
+\clist_if_empty:NF \l_bibsp_acronyms_clist
+  {
+    \PackageError{bibsp}{Unknown~acronyms:~\clist_use:Nn \l_bibsp_acronyms_clist {,~}}
+      {Check~the~spelling~and~case~of~the~acronym~IDs.}
+  }
+\ExplSyntaxOff
 \endinput
